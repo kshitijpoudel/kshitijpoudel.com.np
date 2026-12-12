@@ -1,115 +1,95 @@
-jQuery(window).on('load', function() {
-	"use strict";
+/* kshitijpoudel.com.np — small progressive enhancements. The site works without this file. */
+(function () {
+  "use strict";
 
+  var root = document.documentElement;
 
-    // HIDE PRELOADER
-    $(".preloader").addClass("hide-preloader");
+  /* Local time in Kathmandu, shown in the top ribbon. */
+  var clock = document.querySelector("[data-ktm]");
+  if (clock && window.Intl && Intl.DateTimeFormat) {
+    try {
+      var fmt = new Intl.DateTimeFormat("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+        timeZone: "Asia/Kathmandu"
+      });
+      var time = document.createElement("time");
+      var paint = function () {
+        var now = new Date();
+        time.textContent = fmt.format(now);
+        time.setAttribute("datetime", now.toISOString());
+      };
+      paint();
+      clock.textContent = "It’s ";
+      clock.appendChild(time);
+      clock.appendChild(document.createTextNode(" in Kathmandu."));
+      setInterval(paint, 30000);
+    } catch (e) { /* leave the static fallback text in place */ }
+  }
 
-    // SHOW/ANIMATE ANIMATION CONTAINER
-    setTimeout(function(){
+  /* Hairline under the sticky nav once the page scrolls. */
+  var nav = document.querySelector(".nav");
+  if (nav) {
+    var stuck = function () { nav.classList.toggle("is-stuck", window.scrollY > 40); };
+    stuck();
+    window.addEventListener("scroll", stuck, { passive: true });
+  }
 
-        $("#intro .animation-container").each(function() {
-
-            var e = $(this);
-
-            setTimeout(function(){
-
-                e.addClass("run-animation");
-
-            }, e.data("animation-delay") );
-
-        });
-
-    }, 700 );
-
-
-});
-
-
-jQuery(document).ready(function($) {
-	"use strict";
-
-
-    // SMOOTH SCROLL FOR SAME PAGE LINKS
-    $(document).on('click', 'a.smooth-scroll', function(event) {
-
-        event.preventDefault();
-
-        $('html, body').animate({
-            scrollTop: $( $.attr(this, 'href') ).offset().top - 80
-        }, 500);
-
+  /* Mobile menu. */
+  var toggle = document.querySelector(".nav-toggle");
+  var menu = document.getElementById("nav-menu");
+  if (toggle && menu) {
+    var setOpen = function (open) {
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.setAttribute("aria-label", open ? "Close menu" : "Menu");
+      document.body.classList.toggle("menu-open", open);
+    };
+    toggle.addEventListener("click", function () {
+      setOpen(toggle.getAttribute("aria-expanded") !== "true");
     });
-
-
-    // SCROLL REVEAL SETUP
-    window.sr = ScrollReveal();
-    sr.reveal(".scroll-animated-from-right", {
-        duration: 600,
-        delay: 0,
-        origin: "right",
-        rotate: { x: 0, y: 0, z: 0 },
-        opacity: 0,
-        distance: "20vh",
-        viewFactor: 0.4,
-        scale: 1,
+    menu.addEventListener("click", function (e) {
+      if (e.target.closest("a")) setOpen(false);
     });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && document.body.classList.contains("menu-open")) {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+    window.matchMedia("(min-width: 834px)").addEventListener("change", function (mq) {
+      if (mq.matches) setOpen(false);
+    });
+  }
 
+  /* Gentle reveal as sections scroll into view. */
+  var items = Array.prototype.slice.call(document.querySelectorAll("[data-reveal]"));
+  var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (items.length && "IntersectionObserver" in window && !calm) {
+    var fold = window.innerHeight;
+    items.forEach(function (el) {
+      if (el.getBoundingClientRect().top < fold * 0.92) el.classList.add("is-in");
+    });
+    root.classList.add("reveal-ready");
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-in");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+    items.forEach(function (el) {
+      if (!el.classList.contains("is-in")) io.observe(el);
+    });
+  }
 
-    // AJAX CONTACT FORM SUBMIT
-    $("#contact-form").submit(function(e) {
+  /* Print button on the CV page. */
+  Array.prototype.forEach.call(document.querySelectorAll("[data-print]"), function (btn) {
+    btn.addEventListener("click", function () { window.print(); });
+  });
 
-        e.preventDefault();
-        var postdata = $(this).serialize();
-
-        $.ajax({
-
-            type: "POST",
-            url: "https://mailthis.to/kshitij",
-            data: postdata,
-            dataType: "json",
-            success: function(json) {
-
-                $("#contact-form input, #contact-form textarea").removeClass("error");
-
-                setTimeout(function(){
-
-                    if (json.nameMessage !== "") {
-
-                        $("#contact-form-name").addClass("error");
-
-                    }
-
-                    if (json.emailMessage !== "") {
-
-                        $("#contact-form-email").addClass("error");
-
-                    }
-
-                    if (json.messageMessage !== "") {
-
-                        $("#contact-form-message").addClass("error");
-
-                    }
-
-                }, 10);
-
-                if (json.nameMessage === "" && json.emailMessage === "" && json.messageMessage === "") {
-
-                    $("#contact-form.error input, #contact-form.error textarea").removeClass("error");
-                    $('#contact-form').addClass("success");
-                    $('#contact-form textarea, #contact-form input').attr("placeholder","");
-                    $('#contact-form input, #contact-form button, #contact-form textarea').val('').prop('disabled', true);
-
-                }
-
-            }
-
-        });
-
-    }.then(() => {
-        location.href = 'https://mailthis.to/confirm'
-    }));
-
-
-});
+  /* Keep the copyright year current. */
+  Array.prototype.forEach.call(document.querySelectorAll("[data-year]"), function (el) {
+    el.textContent = String(new Date().getFullYear());
+  });
+})();
